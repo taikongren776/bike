@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>鹈鹕骑自行车 · Coastal Pelican Ride</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-theme="day">
+  <div class="app-shell">
+    <header class="hud-top">
+      <div class="brand">
+        <span class="brand-badge" aria-hidden="true">🚲</span>
+        <div>
+          <h1>鹈鹕海风骑行</h1>
+          <p class="subtitle">点击车铃、投喂小鱼，或按方向键控制速度与翘头</p>
+        </div>
+      </div>
+
+      <div class="stats-bar">
+        <div class="stat-pill" title="当前骑行速度">
+          <span class="stat-label">速度</span>
+          <span class="stat-value" id="speed-readout">18 km/h</span>
+        </div>
+        <div class="stat-pill" title="大嘴兜里装下的小鱼">
+          <span class="stat-label">兜里小鱼</span>
+          <span class="stat-value" id="fish-readout">0 尾</span>
+        </div>
+        <div class="theme-switch" role="group" aria-label="时间切换">
+          <button type="button" class="theme-btn is-active" data-theme="day" title="晴朗白天">☀️</button>
+          <button type="button" class="theme-btn" data-theme="sunset" title="海边日落">🌅</button>
+          <button type="button" class="theme-btn" data-theme="night" title="星夜码头">🌙</button>
+        </div>
+        <button type="button" class="icon-btn" id="sound-toggle" aria-pressed="true" title="开关音效">🔊</button>
+      </div>
+    </header>
+
+    <main class="stage-wrap">
+      <svg
+        id="scene"
+        viewBox="0 0 1100 560"
+        preserveAspectRatio="xMidYMid slice"
+        role="img"
+        aria-label="一只戴着草帽或乘风骑行的鹈鹕在海滨木栈道上踩着复古自行车"
+      >
+        <defs>
+          <linearGradient id="sky-grad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="var(--sky-top)" />
+            <stop offset="65%" stop-color="var(--sky-mid)" />
+            <stop offset="100%" stop-color="var(--sky-bottom)" />
+          </linearGradient>
+          <linearGradient id="sea-grad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="var(--sea-top)" />
+            <stop offset="100%" stop-color="var(--sea-bottom)" />
+          </linearGradient>
+          <linearGradient id="road-grad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="var(--road-top)" />
+            <stop offset="100%" stop-color="var(--road-bottom)" />
+          </linearGradient>
+          <linearGradient id="beak-grad" x1="0" y1="0" x2="1" y2="0.2">
+            <stop offset="0%" stop-color="#ffb84d" />
+            <stop offset="70%" stop-color="#ff9933" />
+            <stop offset="100%" stop-color="#e86a2c" />
+          </linearGradient>
+          <linearGradient id="pouch-grad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ff9e6d" />
+            <stop offset="100%" stop-color="#f26b4f" />
+          </linearGradient>
+          <radialGradient id="sun-glow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="var(--sun-core)" stop-opacity="0.95" />
+            <stop offset="45%" stop-color="var(--sun-glow)" stop-opacity="0.35" />
+            <stop offset="100%" stop-color="var(--sun-glow)" stop-opacity="0" />
+          </radialGradient>
+          <filter id="soft-shadow" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#102030" flood-opacity="0.16" />
+          </filter>
+        </defs>
+
+        <!-- Sky -->
+        <rect x="-600" y="-400" width="2400" height="830" fill="url(#sky-grad)" />
+
+        <!-- Stars (visible at night) -->
+        <g id="stars-layer" class="stars-layer"></g>
+
+        <!-- Sun / Moon -->
+        <g id="celestial" transform="translate(870, 118)">
+          <circle r="92" fill="url(#sun-glow)" />
+          <circle r="36" fill="var(--sun-core)" />
+          <g id="moon-craters" opacity="0">
+            <circle cx="-11" cy="-8" r="7" fill="#d9e2ec" opacity="0.5" />
+            <circle cx="12" cy="9" r="5" fill="#d9e2ec" opacity="0.45" />
+            <circle cx="-4" cy="14" r="4" fill="#d9e2ec" opacity="0.4" />
+          </g>
+        </g>
+
+        <!-- Distant Clouds (Parallax 0.12) -->
+        <g id="clouds-layer"></g>
+
+        <!-- Distant Ocean & Horizon -->
+        <rect x="-600" y="302" width="2400" height="72" fill="url(#sea-grad)" />
+        <g id="sea-sparkles"></g>
+        <g id="boats-layer"></g>
+
+        <!-- Distant Dunes & Lighthouse (Parallax 0.25) -->
+        <g id="far-coast-layer"></g>
+
+        <!-- Midground Palms & Coastal Fence (Parallax 0.52) -->
+        <g id="mid-coast-layer"></g>
+
+        <!-- Seaside Boardwalk / Bike Path -->
+        <rect x="-600" y="370" width="2400" height="24" fill="var(--curb-color)" />
+        <rect x="-600" y="394" width="2400" height="520" fill="url(#road-grad)" />
+        <line x1="-600" y1="394" x2="1800" y2="394" stroke="rgba(255,255,255,0.45)" stroke-width="2" />
+        <g id="road-marks-layer"></g>
+
+        <!-- Speed Wind Lines -->
+        <g id="wind-lines-layer"></g>
+
+        <!-- Ground Shadow under Bike -->
+        <ellipse id="bike-shadow" cx="356" cy="434" rx="164" ry="13" fill="rgba(14, 29, 44, 0.22)" />
+
+        <!-- Main Bike + Pelican Rig (rotates around rear axle 240, 364 for wheelies) -->
+        <g id="bike-rig" filter="url(#soft-shadow)">
+          <!-- Far Wing (behind body/frame) -->
+          <path
+            id="far-wing"
+            d="M 304 184 Q 348 214 388 225"
+            fill="none"
+            stroke="#dde5ed"
+            stroke-width="18"
+            stroke-linecap="round"
+          />
+
+          <!-- Far Crank + Pedal + Pelican Far Leg -->
+          <g id="far-leg-group">
+            <path id="far-leg" d="" fill="none" stroke="#d97b29" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" />
+            <g id="far-foot"></g>
+          </g>
+          <g id="far-crank-group">
+            <line id="far-crank-arm" x1="342" y1="360" x2="342" y2="386" stroke="#8aa1b1" stroke-width="6" stroke-linecap="round" />
+            <rect id="far-pedal" x="331" y="382" width="22" height="7" rx="3.5" fill="#2c3e50" />
+          </g>
+
+          <!-- Rear & Front Wheels -->
+          <g id="rear-wheel" transform="translate(240, 364)"></g>
+          <g id="front-wheel" transform="translate(474, 364)"></g>
+
+          <!-- Bicycle Chain & Sprockets -->
+          <path
+            d="M 240 351 L 342 338 A 22 22 0 0 1 342 382 L 240 377 A 13 13 0 0 1 240 351 Z"
+            fill="none"
+            stroke="#485c6e"
+            stroke-width="3.5"
+            stroke-dasharray="5 3"
+          />
+          <circle cx="240" cy="364" r="12" fill="#7c90a0" stroke="#3b4d5d" stroke-width="2.5" />
+          <circle cx="342" cy="360" r="22" fill="#c7d5e0" stroke="#3b4d5d" stroke-width="3" />
+          <circle cx="342" cy="360" r="14" fill="none" stroke="#7c90a0" stroke-width="2" stroke-dasharray="6 4" />
+
+          <!-- Bicycle Frame (Retro Coastal Teal) -->
+          <g id="bike-frame" stroke-linecap="round" stroke-linejoin="round">
+            <!-- Rear Fender & Front Fender -->
+            <path d="M 176 340 A 74 74 0 0 1 298 310" fill="none" stroke="#188fa7" stroke-width="8" />
+            <path d="M 412 318 A 74 74 0 0 1 536 332" fill="none" stroke="#188fa7" stroke-width="8" />
+
+            <!-- Rear Stays -->
+            <line x1="240" y1="364" x2="342" y2="360" stroke="#1ca3b8" stroke-width="8" />
+            <line x1="240" y1="364" x2="298" y2="262" stroke="#1ca3b8" stroke-width="7" />
+
+            <!-- Main Diamond Frame -->
+            <line x1="294" y1="256" x2="342" y2="360" stroke="#20b2c9" stroke-width="10" />
+            <line x1="294" y1="256" x2="430" y2="250" stroke="#20b2c9" stroke-width="9" />
+            <line x1="342" y1="360" x2="438" y2="274" stroke="#20b2c9" stroke-width="10" />
+
+            <!-- Head Tube & Front Fork -->
+            <line x1="429" y1="244" x2="443" y2="282" stroke="#188fa7" stroke-width="12" />
+            <line x1="442" y1="278" x2="474" y2="364" stroke="#20b2c9" stroke-width="8.5" />
+
+            <!-- Seat Post & Leather Saddle -->
+            <line x1="294" y1="256" x2="287" y2="236" stroke="#d9e4ec" stroke-width="7" />
+            <path d="M 262 235 Q 288 228 312 237 Q 305 247 284 245 Q 264 245 262 235 Z" fill="#8b4d2b" stroke="#5d3119" stroke-width="2" />
+
+            <!-- Stem & Cruiser Handlebars -->
+            <line x1="429" y1="246" x2="421" y2="220" stroke="#d9e4ec" stroke-width="7" />
+            <path d="M 421 220 Q 409 216 392 227" fill="none" stroke="#d9e4ec" stroke-width="6.5" />
+            <rect x="380" y="222" width="18" height="9" rx="4.5" transform="rotate(-18 389 226)" fill="#8b4d2b" />
+
+            <!-- Brass Bell (Interactive Click Target) -->
+            <g id="bike-bell" class="clickable" transform="translate(410, 214)" cursor="pointer">
+              <circle cx="0" cy="0" r="14" fill="transparent" />
+              <rect x="-2" y="1" width="4" height="6" fill="#5d6d7e" />
+              <path d="M -8 2 A 8 8 0 0 1 8 2 Z" fill="#f7c948" stroke="#b7791f" stroke-width="1.5" />
+              <circle cx="0" cy="-6" r="2" fill="#b7791f" />
+            </g>
+
+            <!-- Front Wicker Basket with Fish -->
+            <g id="front-basket" transform="translate(432, 232)">
+              <!-- Little silver fish peeking out of basket -->
+              <g transform="translate(16, -2) rotate(-25)">
+                <ellipse cx="0" cy="0" rx="12" ry="5" fill="#9fb8cc" stroke="#5d778c" stroke-width="1.2" />
+                <polygon points="-11,0 -18,-5 -17,5" fill="#85a2ba" />
+                <circle cx="6" cy="-1" r="1.3" fill="#1e293b" />
+              </g>
+              <g transform="translate(28, 1) rotate(-52)">
+                <ellipse cx="0" cy="0" rx="11" ry="4.5" fill="#b8d0e3" stroke="#5d778c" stroke-width="1.2" />
+                <polygon points="-10,0 -16,-4.5 -15,4.5" fill="#96b2c9" />
+                <circle cx="5" cy="-1" r="1.2" fill="#1e293b" />
+              </g>
+              <!-- Basket body -->
+              <polygon points="0,0 44,4 38,34 4,32" fill="#d49b54" stroke="#8f5f24" stroke-width="2" />
+              <line x1="3" y1="11" x2="41" y2="13" stroke="#a67230" stroke-width="2" />
+              <line x1="4" y1="22" x2="39" y2="23" stroke="#a67230" stroke-width="2" />
+              <line x1="14" y1="1" x2="15" y2="32" stroke="#a67230" stroke-width="2" />
+              <line x1="29" y1="3" x2="28" y2="33" stroke="#a67230" stroke-width="2" />
+              <rect x="-2" y="-3" width="48" height="6" rx="3" fill="#e2ad67" stroke="#8f5f24" stroke-width="1.8" />
+            </g>
+          </g>
+
+          <!-- Pelican Body & Head (animated bounce/lean group) -->
+          <g id="pelican-upper">
+            <!-- Breeze Scarf -->
+            <path
+              id="pelican-scarf"
+              d="M 314 148 Q 272 152 246 140 Q 266 164 306 160 Z"
+              fill="#e6534b"
+              stroke="#b8342d"
+              stroke-width="1.5"
+            />
+
+            <!-- Tail Feathers -->
+            <path
+              id="pelican-tail"
+              d="M 248 206 L 216 196 L 228 210 L 212 214 L 244 222 Z"
+              fill="#edf2f7"
+              stroke="#64748b"
+              stroke-width="2"
+              stroke-linejoin="round"
+            />
+
+            <!-- Plump Torso -->
+            <ellipse
+              cx="293"
+              cy="196"
+              rx="45"
+              ry="33"
+              transform="rotate(-14 293 196)"
+              fill="#ffffff"
+              stroke="#475569"
+              stroke-width="2.5"
+            />
+            <!-- Belly shading -->
+            <path
+              d="M 255 207 Q 290 232 332 206 Q 312 224 276 221 Z"
+              fill="#e2e8f0"
+            />
+
+            <!-- S-Curved Neck & Head -->
+            <path
+              id="pelican-neck"
+              d="M 314 176 C 328 156, 314 128, 328 106 C 336 93, 355 94, 360 108 C 364 122, 344 134, 340 158 C 338 172, 336 184, 330 194 Z"
+              fill="#ffffff"
+              stroke="#475569"
+              stroke-width="2.5"
+              stroke-linejoin="round"
+            />
+
+            <!-- Head Group (pivots slightly for expressions & fish catching) -->
+            <g id="pelican-head" transform="translate(342, 108)">
+              <!-- Breezy Crest Feathers -->
+              <path
+                id="crest-feathers"
+                d="M -14 -12 Q -28 -22 -34 -14 Q -24 -10 -18 -6 Q -29 -7 -32 0 Q -20 0 -13 -2"
+                fill="#ffffff"
+                stroke="#475569"
+                stroke-width="2"
+                stroke-linecap="round"
+              />
+
+              <!-- Head Circle -->
+              <circle cx="0" cy="0" r="19" fill="#ffffff" stroke="#475569" stroke-width="2.4" />
+              <!-- Seamless neck overlap cover -->
+              <circle cx="-6" cy="11" r="12" fill="#ffffff" />
+
+              <!-- Lower Jaw + Stretchy Gular Pouch (pivots down when mouth opens) -->
+              <g id="pelican-lower-jaw" transform="translate(10, 4)">
+                <path
+                  id="pelican-pouch"
+                  d="M -2 2 Q 20 34 62 24 Q 88 18 94 2 L 0 0 Z"
+                  fill="url(#pouch-grad)"
+                  stroke="#c24d38"
+                  stroke-width="2.2"
+                  stroke-linejoin="round"
+                />
+                <!-- Fish bulge inside pouch (appears after catching fish) -->
+                <ellipse id="pouch-bulge" cx="38" cy="18" rx="14" ry="8" fill="#ff7d5c" opacity="0" />
+                <line x1="2" y1="2" x2="92" y2="2" stroke="#d95f2b" stroke-width="2.4" stroke-linecap="round" />
+              </g>
+
+              <!-- Upper Beak (classic long hooked pelican bill) -->
+              <g id="pelican-upper-beak" transform="translate(10, -4)">
+                <path
+                  d="M -2 -3 Q 48 -4 96 7 Q 100 10 95 14 Q 91 12 88 9 Q 44 6 -2 7 Z"
+                  fill="url(#beak-grad)"
+                  stroke="#b45309"
+                  stroke-width="2.2"
+                  stroke-linejoin="round"
+                />
+                <!-- Nostril & Beak Ridge -->
+                <path d="M 10 1 Q 48 1 86 7" fill="none" stroke="#fde68a" stroke-width="1.6" opacity="0.7" />
+                <circle cx="14" cy="1" r="1.4" fill="#92400e" />
+              </g>
+
+              <!-- Expressive Eye -->
+              <g id="pelican-eye" transform="translate(3, -4)">
+                <circle cx="0" cy="0" r="6.2" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.2" />
+                <circle cx="1.2" cy="0" r="3.4" fill="#0f172a" />
+                <circle cx="2.3" cy="-1.2" r="1.2" fill="#ffffff" />
+                <!-- Blink eyelid -->
+                <path id="eyelid" d="M -6.5 0 Q 0 -6.5 6.5 0 Q 0 -1 -6.5 0 Z" fill="#ffffff" stroke="#475569" stroke-width="1.5" opacity="0" />
+              </g>
+
+              <!-- Sailor / Cycling Cap (Toggleable accessory) -->
+              <g id="pelican-cap" transform="translate(-2, -16) rotate(-8)">
+                <path d="M -15 3 A 16 14 0 0 1 16 3 Z" fill="#1d4ed8" stroke="#1e3a8a" stroke-width="2" />
+                <path d="M 10 2 Q 24 1 28 6 Q 16 7 4 4 Z" fill="#1e40af" stroke="#1e3a8a" stroke-width="1.6" />
+                <path d="M -15 3 L 16 3" stroke="#facc15" stroke-width="3" stroke-linecap="round" />
+              </g>
+            </g>
+          </g>
+
+          <!-- Near Leg + Webbed Foot (in front of frame) -->
+          <g id="near-leg-group">
+            <path id="near-leg" d="" fill="none" stroke="#f59e0b" stroke-width="9.5" stroke-linecap="round" stroke-linejoin="round" />
+            <g id="near-foot"></g>
+          </g>
+
+          <!-- Near Crank + Pedal -->
+          <g id="near-crank-group">
+            <line id="near-crank-arm" x1="342" y1="360" x2="342" y2="334" stroke="#e2e8f0" stroke-width="6.5" stroke-linecap="round" />
+            <circle cx="342" cy="360" r="5.5" fill="#475569" />
+            <rect id="near-pedal" x="331" y="330" width="22" height="7" rx="3.5" fill="#1e293b" />
+          </g>
+
+          <!-- Near Wing (holds handlebar or waves) -->
+          <g id="near-wing-group">
+            <path
+              id="near-wing"
+              d="M 294 184 Q 332 222 387 227"
+              fill="#f8fafc"
+              stroke="#475569"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </g>
+
+          <!-- Bell Ring Visual Ripples -->
+          <g id="bell-ripples" transform="translate(410, 208)"></g>
+        </g>
+
+        <!-- Flying Fish & Splash FX Layer -->
+        <g id="fx-layer"></g>
+      </svg>
+
+      <!-- Floating Interactive Control Bar -->
+      <section class="controls-dock" aria-label="骑行控制面板">
+        <div class="control-group speed-control">
+          <label for="speed-slider">
+            <span>蹬车速度</span>
+            <span class="hint">← / →</span>
+          </label>
+          <input id="speed-slider" type="range" min="0" max="42" step="1" value="18" />
+        </div>
+
+        <div class="button-row">
+          <button type="button" class="action-btn primary" id="btn-fish">
+            <span class="btn-emoji">🐟</span>
+            <span>投喂小鱼</span>
+            <kbd>F</kbd>
+          </button>
+          <button type="button" class="action-btn" id="btn-bell">
+            <span class="btn-emoji">🔔</span>
+            <span>按响车铃</span>
+            <kbd>Space</kbd>
+          </button>
+          <button type="button" class="action-btn" id="btn-wheelie">
+            <span class="btn-emoji">⚡</span>
+            <span>炫技翘头</span>
+            <kbd>↑</kbd>
+          </button>
+          <button type="button" class="action-btn toggle-btn is-active" id="btn-cap" aria-pressed="true">
+            <span class="btn-emoji">🧢</span>
+            <span>海风小帽</span>
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
